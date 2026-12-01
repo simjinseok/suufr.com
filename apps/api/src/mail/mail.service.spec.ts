@@ -4,10 +4,9 @@ import { MailDeliveryError, MailService } from './mail.service';
 vi.mock('@sentry/nestjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 
 const cfEnv = {
-  MAIL_TRANSPORT: 'cloudflare',
   MAIL_FROM_ADDRESS: 'no-reply@suufr.com',
   CLOUDFLARE_ACCOUNT_ID: 'acc123',
-  CLOUDFLARE_EMAIL_API_TOKEN: 'tok',
+  CLOUDFLARE_API_TOKEN: 'tok',
 };
 
 function create(env: Record<string, string>) {
@@ -48,16 +47,16 @@ afterEach(() => {
 });
 
 describe('MailService 기동 검증', () => {
-  it('MAIL_TRANSPORT 가 cloudflare·log 가 아니면 (예전 ses 포함) 기동하지 않는다', () => {
-    expect(() => create({ ...cfEnv, MAIL_TRANSPORT: 'ses' })).toThrow(/MAIL_TRANSPORT/);
+  it.each(['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN', 'MAIL_FROM_ADDRESS'])('운영에서 %s 가 비어 있으면 기동하지 않는다', (key) => {
+    expect(() => create({ ...cfEnv, NODE_ENV: 'production', [key]: '' })).toThrow(key);
   });
 
-  it.each(['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_EMAIL_API_TOKEN', 'MAIL_FROM_ADDRESS'])('cloudflare 인데 %s 가 비어 있으면 기동하지 않는다', (key) => {
-    expect(() => create({ ...cfEnv, [key]: '' })).toThrow(key);
+  it('로컬이라도 토큰을 넣었으면 나머지 설정이 비었을 때 기동하지 않는다', () => {
+    expect(() => create({ ...cfEnv, CLOUDFLARE_ACCOUNT_ID: '' })).toThrow('CLOUDFLARE_ACCOUNT_ID');
   });
 
-  it('MAIL_TRANSPORT 가 비어 있으면 log 로 기동한다', async () => {
-    const service = create({ MAIL_TRANSPORT: '' });
+  it('로컬에서 토큰이 없으면 보내지 않고 콘솔에만 찍는다', async () => {
+    const service = create({ CLOUDFLARE_API_TOKEN: '' });
     await expect(service.sendOrThrow(message)).resolves.toBeUndefined();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -169,10 +168,5 @@ describe('MailService', () => {
   it('send: 실패를 삼킨다 (알림성 메일용)', async () => {
     fetchMock.mockRejectedValue(new Error('boom'));
     await expect(build().send(message)).resolves.toBeUndefined();
-  });
-
-  it('log 전송에서는 Cloudflare 를 호출하지 않고 성공한다', async () => {
-    await expect(build({ MAIL_TRANSPORT: 'log' }).sendOrThrow(message)).resolves.toBeUndefined();
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -48,9 +48,9 @@ class SendAttemptError extends Error {
 
 /**
  * 인증/재설정 메일 발송.
- * MAIL_TRANSPORT=cloudflare → Cloudflare Email Service REST API. 발신 도메인은 Email Service 에 온보딩돼 있어야 한다.
- * MAIL_TRANSPORT=log (또는 비움) → 콘솔 출력 (로컬용).
- * 그 밖의 값이나 cloudflare 설정 누락은 기동 시 예외 — 오설정으로 조용히 log 로 떨어져 운영 메일이 끊기는 일을 막는다.
+ * Cloudflare Email Service REST API 로 보낸다. 발신 도메인은 Email Service 에 온보딩돼 있어야 한다.
+ * 운영(NODE_ENV=production)에서는 Cloudflare 설정이 하나라도 비면 기동하지 않는다 — 메일이 조용히 안 나가는 일을 막는다.
+ * 로컬은 CLOUDFLARE_API_TOKEN 이 없으면 보내지 않고 콘솔에 찍는다.
  *
  * - sendOrThrow: 사용자가 메일을 기다려야 하는 발송(인증코드·재설정코드). 실패하면 MailDeliveryError 를 던져
  *   호출자가 사용자에게 "보내지 못했다"고 알릴 수 있게 한다.
@@ -59,7 +59,8 @@ class SendAttemptError extends Error {
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
-  private readonly transport: 'cloudflare' | 'log';
+  /** false 면 보내지 않고 콘솔에만 찍는다 (로컬) */
+  private readonly sending: boolean;
   private readonly from: EmailAddress;
   private readonly replyTo?: string;
   private readonly endpoint: string = '';
@@ -69,34 +70,27 @@ export class MailService {
 
   constructor(private readonly config: ConfigService) {
     // Coolify 는 비운 변수를 빈 문자열로 넣으므로 ?? 가 아니라 || 로 판정한다
-    const transport = this.config.get<string>('MAIL_TRANSPORT') || 'log';
-    if (transport !== 'cloudflare' && transport !== 'log') {
-      throw new Error(`MAIL_TRANSPORT 는 cloudflare 또는 log 여야 합니다 (현재: ${transport})`);
-    }
-    this.transport = transport;
-
+    const accountId = this.config.get<string>('CLOUDFLARE_ACCOUNT_ID') || '';
+    const apiToken = this.config.get<string>('CLOUDFLARE_API_TOKEN') || '';
     const address = this.config.get<string>('MAIL_FROM_ADDRESS') || '';
     const name = this.config.get<string>('MAIL_FROM_NAME') || undefined;
     this.from = { address: address || 'no-reply@localhost', ...(name ? { name } : {}) };
     this.replyTo = this.config.get<string>('MAIL_REPLY_TO') || undefined;
 
-    if (this.transport === 'cloudflare') {
-      const accountId = this.config.get<string>('CLOUDFLARE_ACCOUNT_ID') || '';
-      const apiToken = this.config.get<string>('CLOUDFLARE_EMAIL_API_TOKEN') || '';
-      const missing = [
-        !accountId && 'CLOUDFLARE_ACCOUNT_ID',
-        !apiToken && 'CLOUDFLARE_EMAIL_API_TOKEN',
-        !address && 'MAIL_FROM_ADDRESS',
-      ].filter(Boolean);
-      if (missing.length > 0) {
-        throw new Error(`MAIL_TRANSPORT=cloudflare 에 필요한 설정이 비어 있습니다: ${missing.join(', ')}`);
-      }
-      this.endpoint = `${CLOUDFLARE_API_BASE}/accounts/${encodeURIComponent(accountId)}/email/sending/send`;
-      this.apiToken = apiToken;
+    // 운영은 반드시 실제 발송. 로컬은 토큰을 넣었을 때만 보내고, 없으면 콘솔에 찍는다
+    this.sending = this.config.get<string>('NODE_ENV') === 'production' || !!apiToken;
+    if (!this.sending) return;
+
+    const missing = [
+      !accountId && 'CLOUDFLARE_ACCOUNT_ID',
+      !apiToken && 'CLOUDFLARE_API_TOKEN',
+      !address && 'MAIL_FROM_ADDRESS',
+    ].filter(Boolean);
+    if (missing.length > 0) {
+      throw new Error(`메일 발송에 필요한 설정이 비어 있습니다: ${missing.join(', ')}`);
     }
-    else if (process.env.NODE_ENV === 'production') {
-      this.logger.warn('MAIL_TRANSPORT 가 cloudflare 가 아닙니다 — 운영에서 인증 메일이 발송되지 않습니다');
-    }
+    this.endpoint = `${CLOUDFLARE_API_BASE}/accounts/${encodeURIComponent(accountId)}/email/sending/send`;
+    this.apiToken = apiToken;
   }
 
   /** 실패를 던지지 않는다. 호출자는 void 로 호출한다. */
@@ -111,7 +105,7 @@ export class MailService {
 
   /** 실패하면 MailDeliveryError. 로그·Sentry 는 여기서 남긴다. */
   async sendOrThrow(message: MailMessage): Promise<void> {
-    if (this.transport === 'log') {
+    if (!this.sending) {
       this.logger.log(`[mail:log] to=${message.to} subject=${message.subject}\n${message.text}`);
       return;
     }
