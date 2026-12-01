@@ -108,13 +108,14 @@ export default function PrivacyPage() {
         <LegalTable
           headers={['수탁자', '위탁 업무']}
           rows={[
-            ['Amazon Web Services, Inc. (미국)', '서버·데이터베이스 운영(도쿄 리전), 인증·알림 이메일 발송(Amazon SES, 도쿄 리전), 파일 저장·전송(S3, CloudFront, 서울 리전)'],
+            ['Amazon Web Services, Inc. (미국)', '서버·데이터베이스 운영(도쿄 리전), 파일 저장·전송(S3, CloudFront, 서울 리전)'],
+            ['Cloudflare, Inc. (미국)', '인증·알림 이메일 발송(Cloudflare Email Service)'],
             ['Functional Software, Inc. (Sentry, 미국)', '서비스 오류·성능 모니터링, 오류 발생 시 세션 리플레이 수집'],
           ]}
         />
         <p>
-          서버·데이터베이스·이메일 발송은 일본 도쿄 리전에서, 업로드 파일은 대한민국 서울 리전에서
-          처리·저장됩니다. 국외에서 처리되는 사항은 제7조에 공개합니다.
+          서버·데이터베이스는 일본 도쿄 리전에서, 업로드 파일은 대한민국 서울 리전에서 처리·저장되며,
+          이메일 발송은 Cloudflare 네트워크를 통해 처리됩니다. 국외에서 처리되는 사항은 제7조에 공개합니다.
         </p>
       </LegalSection>
 
@@ -141,8 +142,22 @@ export default function PrivacyPage() {
               '일본 (AWS 도쿄 리전)',
               '서비스 이용 시 네트워크를 통해 전송·저장',
               '제1조의 개인정보 전부 (이메일 주소, 이름, 비밀번호 해시, 동의 이력, 수강생 정보, 수업·정산 기록, 연동 정보 등)',
-              '서버·데이터베이스 운영, 인증·알림 이메일 발송(Amazon SES)',
+              '서버·데이터베이스 운영',
               '회원 탈퇴 시 또는 제3조의 보유 기간까지',
+            ],
+            [
+              <>
+                Cloudflare, Inc.
+                <br />
+                (
+                <ExternalLink href="https://www.cloudflare.com/privacypolicy/">개인정보처리방침</ExternalLink>
+                )
+              </>,
+              '미국 등 Cloudflare 네트워크가 위치한 국가',
+              '인증·알림 메일 발송 시 네트워크를 통해 전송',
+              '이메일 주소, 메일 내용(인증코드 등)',
+              '인증·알림 이메일 발송',
+              'Cloudflare 개인정보 정책에 따른 보존 기간',
             ],
             [
               <>
