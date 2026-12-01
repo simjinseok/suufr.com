@@ -27,7 +27,7 @@ function makeAuth(send: (message: MailMessage) => Promise<void>) {
 }
 
 const failing = async () => {
-  throw new MailDeliveryError('SES down');
+  throw new MailDeliveryError('mail down');
 };
 
 function expect503(p: Promise<unknown>) {
@@ -46,7 +46,7 @@ describe('BetterAuthService — OTP 메일 발송 실패 전파', () => {
   it('인증코드 재발송: 메일 실패는 503', async () => {
     let fail = false;
     const { auth } = makeAuth(async () => {
-      if (fail) throw new MailDeliveryError('SES down');
+      if (fail) throw new MailDeliveryError('mail down');
     });
     const service = new BetterAuthService(auth as never);
     await service.signUp('선생님', 'owner@example.com', 'Passw0rd!x');
@@ -59,7 +59,7 @@ describe('BetterAuthService — OTP 메일 발송 실패 전파', () => {
     let calls = 0;
     const { auth } = makeAuth(async () => {
       calls++;
-      if (fail) throw new MailDeliveryError('SES down');
+      if (fail) throw new MailDeliveryError('mail down');
     });
     const service = new BetterAuthService(auth as never);
     await service.signUp('선생님', 'owner@example.com', 'Passw0rd!x');
@@ -73,7 +73,7 @@ describe('BetterAuthService — OTP 메일 발송 실패 전파', () => {
   it('미인증 계정 로그인: 인증 메일 실패는 403 EMAIL_NOT_VERIFIED 대신 503 으로 돌아온다 (메일이 정상이면 403)', async () => {
     let fail = false;
     const { auth } = makeAuth(async () => {
-      if (fail) throw new MailDeliveryError('SES down');
+      if (fail) throw new MailDeliveryError('mail down');
     });
     const service = new BetterAuthService(auth as never);
     await service.signUp('선생님', 'owner@example.com', 'Passw0rd!x');
