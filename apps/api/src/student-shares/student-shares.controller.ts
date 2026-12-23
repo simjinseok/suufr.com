@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
 import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 import { StudentSharesService } from './student-shares.service';
-import { CreateStudentShareDto } from './dto';
+import { CreateStudentShareDto, SharedLessonsQueryDto } from './dto';
 import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/guards/jwt-auth.guard';
@@ -24,6 +24,17 @@ export class StudentSharesController {
   @Throttle({ default: { limit: 30, ttl: 60000 } })
   getByShareId(@Param('shareId') shareId: string) {
     return this.studentSharesService.getByShareId(shareId);
+  }
+
+  @Get(':shareId/lessons')
+  @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  getLessonsByShareId(
+    @Param('shareId') shareId: string,
+    @Query() query: SharedLessonsQueryDto,
+  ) {
+    return this.studentSharesService.getLessonsByShareId(shareId, query.cursor);
   }
 
   @Post()

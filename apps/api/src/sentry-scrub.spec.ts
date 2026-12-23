@@ -4,6 +4,7 @@ import { maskSharePath, scrubEvent, scrubSpan } from './sentry-scrub';
 describe('maskSharePath', () => {
   it('공유 링크 경로의 shareId 를 가린다', () => {
     expect(maskSharePath('/api/student-shares/abcd1234')).toBe('/api/student-shares/[redacted]');
+    expect(maskSharePath('/api/student-shares/abcd1234/lessons')).toBe('/api/student-shares/[redacted]/lessons');
     expect(maskSharePath('http://localhost:5001/api/lessons/share/Ab3_x-9Z?x=1')).toBe(
       'http://localhost:5001/api/lessons/share/[redacted]?x=1',
     );
