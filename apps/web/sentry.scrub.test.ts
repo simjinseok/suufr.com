@@ -9,6 +9,7 @@ describe('maskSharePath', () => {
       'GET http://api:5001/api/student-shares/[redacted]',
     );
     expect(maskSharePath('/api/lessons/share/abcd1234')).toBe('/api/lessons/share/[redacted]');
+    expect(maskSharePath('/api/student-shares/abcd1234/lessons')).toBe('/api/student-shares/[redacted]/lessons');
   });
 
   it('라우트 이름과 다른 경로는 건드리지 않는다', () => {
