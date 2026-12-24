@@ -49,22 +49,42 @@ type SharedSession = {
   } | null;
 };
 
+// 공유 뷰의 레슨 = 수강권(Invoice)
+export type SharedLesson = {
+  uuid: string;
+  title: string | null;
+  periodStart: string;
+  periodEnd: string | null;
+  paymentStatus: 'paid' | 'unpaid' | null; // null = 뱃지 없음
+  sessions: SharedSession[];
+};
+
+export type SharedLessonsPage = {
+  lessons: SharedLesson[];
+  nextCursor: string | null;
+};
+
 export type SharedStudentData = {
   student: {
-    name: string;
     nextPaymentAt: string | null;
-    organization: SharedOrganization;
+    organization: {
+      name: string;
+      logoImageUrl: string | null;
+    };
   };
   showPayments: boolean;
-  hasUnpaid: boolean | null;
-  sessions: SharedSession[];
   timezone: string; // 표기 기준 = 소유자(튜터)의 설정 타임존
   expiresAt: string;
-};
+} & SharedLessonsPage;
 
 type SharedStudentResponse = {
   success: boolean;
   data: SharedStudentData;
+};
+
+type SharedLessonsPageResponse = {
+  success: boolean;
+  data: SharedLessonsPage;
 };
 
 // [레거시] 구 LessonShare 공유 뷰 응답 (drop 마이그레이션 전까지 유지)
@@ -102,6 +122,9 @@ export const studentSharesApi = {
 
   getByShareId: (shareId: string) =>
     apiClient<SharedStudentResponse>(`/api/student-shares/${shareId}`),
+
+  getLessonsPage: (shareId: string, cursor?: string) =>
+    apiClient<SharedLessonsPageResponse>(`/api/student-shares/${shareId}/lessons`, { params: { cursor } }),
 
   getByLegacyLessonShareId: (shareId: string) =>
     apiClient<LegacySharedLessonResponse>(`/api/lessons/share/${shareId}`),

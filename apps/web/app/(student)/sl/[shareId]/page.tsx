@@ -20,15 +20,8 @@ export default async function SharedPage({
   const share = await studentSharesApi.getByShareId(shareId).catch(() => null);
 
   if (share?.data) {
-    const { student, showPayments, hasUnpaid, sessions, timezone, expiresAt } = share.data;
+    const { student, showPayments, lessons, nextCursor, timezone, expiresAt } = share.data;
     const org = student.organization;
-
-    const teacher = org.profileName
-      ? {
-          name: org.profileName,
-          profileImageUrl: org.profileImageUrl,
-        }
-      : null;
 
     return (
       <div className="min-h-screen bg-linear-to-br from-gray-50 via-gray-100 to-gray-50">
@@ -58,11 +51,9 @@ export default async function SharedPage({
 
           <TimeZoneProvider timeZone={timezone}>
             <StudentView
-              studentName={student.name}
-              sessions={sessions}
-              showPayments={showPayments}
-              hasUnpaid={hasUnpaid}
-              teacher={teacher}
+              shareId={shareId}
+              initialLessons={lessons}
+              initialNextCursor={nextCursor}
             />
           </TimeZoneProvider>
 
